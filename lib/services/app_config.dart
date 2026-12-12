@@ -22,4 +22,15 @@ class AppConfig {
 
   static String get supabaseUrl => dotenv.get(ApiKeys.supabaseUrl);
   static String get supabaseAnonKey => dotenv.get(ApiKeys.supabaseAnonKey);
+
+  /// Optional at start-up so the app still opens; Places shows a clear
+  /// message if it is missing.
+  static String get groqKey => (dotenv.maybeGet(ApiKeys.groqKey) ?? '').trim();
+
+  /// Optional GROQ_MODEL in .env; otherwise free models are tried in order.
+  static String get groqModelOverride =>
+      (dotenv.maybeGet(ApiKeys.groqModel) ?? '').trim();
+
+  static String get geoapifyKey =>
+      (dotenv.maybeGet(ApiKeys.geoapifyKey) ?? '').trim();
 }

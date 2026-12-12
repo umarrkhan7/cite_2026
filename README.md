@@ -82,3 +82,45 @@ flutter test
 flutter build apk --debug
 flutter build apk --release
 ```
+
+## Theme and colours (read before building a screen)
+
+- All colours live in `lib/utils/colors/app_colors.dart`: `AppColors.light` and `AppColors.dark` palettes.
+- In widgets, never write `Color(0x...)` or `Colors.xxx`. Use `context.colors.primary`, `context.colors.textPrimary`, etc.
+  (`import '../../utils/helpers/context_ext.dart';`). Light/dark then works automatically.
+- Ready-made pieces: `SoftCard`, `RoundIconButton`, `StatCard`, `GoalCard`, `SessionTile`, `context.colors.primaryGradient`, `softShadow`, `primaryGlow`.
+- Theme mode: system by default; `Get.find<ThemeService>().toggle()` switches and remembers it.
+
+## Setup (5 minutes)
+
+1. Supabase > SQL Editor: paste and run `supabase/schema.sql`.
+1b. Then run `supabase/02_admin_places.sql` (admin places table + `place-photos` bucket).
+2. Supabase > Authentication > Sign In / Providers > Email: turn OFF "Confirm email" (faster testing).
+3. `.env`: SUPABASE_URL, SUPABASE_ANON_KEY, GEOAPIFY_KEY (free key at myprojects.geoapify.com).
+4. Register in the app, then make yourself admin in SQL Editor:
+   `update public.profiles set is_admin = true where email = 'you@example.com';`
+   Log out and in again: admins land on the Admin Dashboard, students on Home.
+
+## Features
+
+- Auth: register (name, email, password, confirm) / login with validation; role routing by `profiles.is_admin`; `AdminMiddleware` blocks students from `/admin`.
+- Focus timer: 25/45/60 min (+1 min demo), start/pause/resume/give up, big countdown ring.
+- Points & streak: awarded only by the `complete_session` database function.
+- Progress: daily goal ring (editable, validated), points, streak, best streak, badges, history, leaderboard.
+- Nearby places: GPS -> Geoapify (category in request) -> JSON parse -> Haversine distance -> sorted; search + category chips; list/map (OpenStreetMap) toggle; offline cache of last results.
+- Place details: distance, favourite toggle, average rating, reviews, validated review form (one review per user per place; saving again edits it).
+- Favourites: stored in Supabase per user; swipe to remove.
+- Notifications: "timer paused" when you leave mid-session, and "session complete +points" (flutter_local_notifications; Android compileSdk 37 + desugaring set in android/app/build.gradle.kts).
+- Admin (management only, cannot open the student app): dashboard charts (focus minutes per day, ratings breakdown, most favourited, top rated), places CRUD with photo upload to Storage, review moderation, students list with points/streak.
+- Students see our admin-listed places (verified badge, photo) merged with live Geoapify places, sorted by Haversine distance.
+- Errors handled: GPS off, permission denied / blocked (opens settings), no internet, API failure, empty results, invalid reviews.
+
+## Anti-cheat (explain to judges)
+
+- Clients cannot insert/update sessions or points (RLS + column grants). All writes go through `start_session` / `complete_session` / `cancel_session` (security definer).
+- `started_at` / `completed_at` are SERVER time; completion is refused if less real time passed than the duration, so changing the phone clock does nothing.
+- A session can earn points once (`status` must be `running`; row locked `for update`).
+- Starting a session cancels any other running session of that user: no multi-device double points.
+- Leaving the app auto-pauses the timer; time away is not counted.
+- App restart: the unfinished session is restored as paused; the server still validates it.
+

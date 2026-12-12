@@ -16,7 +16,14 @@ class AuthRepo extends BaseRepo {
   Future<AuthResponse> signUp({
     required String email,
     required String password,
-  }) => guard(() => db.auth.signUp(email: email, password: password));
+    String? displayName,
+  }) => guard(
+    () => db.auth.signUp(
+      email: email,
+      password: password,
+      data: {'display_name': ?displayName},
+    ),
+  );
 
   Future<void> signOut() => guard(() => db.auth.signOut());
 }
